@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Astra Mail</title>
+<style>
+  :root { --bg:#0a0a12; --card:#12121f; --line:#23233a; --txt:#e8e8f2; --dim:#8a8aa8; --accent:#7c6cff; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--txt); font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .wrap { width:100%; max-width:640px; }
+  .logo { font-size:28px; letter-spacing:4px; text-transform:uppercase; margin-bottom:6px; }
+  .logo span { color:var(--accent); }
+  .sub { color:var(--dim); font-size:12px; margin-bottom:28px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  .row { display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); word-break:break-all; }
+  .row:last-child { border-bottom:none; }
+  .email { font-size:14px; }
+  .meta { color:var(--dim); font-size:11px; margin-top:3px; }
+  .status { font-size:11px; color:#5fd39a; white-space:nowrap; }
+  .pass { color:var(--dim); font-size:11px; margin-top:3px; }
+  .empty { color:var(--dim); font-size:13px; text-align:center; padding:24px 0; }
+  .foot { color:var(--dim); font-size:11px; margin-top:18px; line-height:1.7; }
+  .err { color:#ff7a7a; font-size:12px; text-align:center; }
+  #gate { text-align:center; }
+  #gate input { background:var(--bg); border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:10px 14px; font-family:inherit; font-size:14px; width:100%; max-width:280px; text-align:center; outline:none; }
+  #gate input:focus { border-color:var(--accent); }
+  #gate button { margin-top:12px; background:var(--accent); color:#fff; border:none; border-radius:8px; padding:10px 26px; font-family:inherit; font-size:13px; cursor:pointer; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">ASTRA <span>MAIL</span></div>
+  <div class="sub">gmail account panel · accounts made on request</div>
+
+  <div id="gate" class="card">
+    <div class="sub" style="margin-bottom:14px">enter passcode</div>
+    <input type="password" id="code" autocomplete="off">
+    <br><button onclick="tryGate()">unlock</button>
+    <div class="err hidden" id="gateErr" style="margin-top:10px">wrong passcode</div>
+  </div>
+
+  <div id="panel" class="hidden">
+    <div class="card" id="list"></div>
+    <div class="foot">
+      to request an account: text Fo<br>
+      passwords are stored in your logins, never printed here<br>
+      <span class="meta">updated <span id="updated"></span></span>
+    </div>
+  </div>
+</div>
+<script>
+  const PASSCODE = "astra19"; // change in index.html line marked PASSCODE
+  function tryGate() {
+    if (document.getElementById("code").value === PASSCODE) {
+      document.getElementById("gate").classList.add("hidden");
+      document.getElementById("panel").classList.remove("hidden");
+      load();
+    } else {
+      document.getElementById("gateErr").classList.remove("hidden");
+    }
+  }
+  document.getElementById("code").addEventListener("keydown", e => { if (e.key === "Enter") tryGate(); });
+  function load() {
+    fetch("accounts.json?b=" + Date.now()).then(r => r.json()).then(d => {
+      document.getElementById("updated").textContent = (d.updated || "").replace("T", " ").replace("Z", " UTC");
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+      (d.accounts || []).forEach(a => {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = '<div><div class="email"></div><div class="meta"></div><div class="pass"></div></div><div class="status"></div>';
+        row.querySelector(".email").textContent = a.email;
+        row.querySelector(".meta").textContent = a.name + " · made " + a.created;
+        row.querySelector(".pass").textContent = "password: " + (a.password || "");
+        row.querySelector(".status").textContent = a.status || "live";
+        list.appendChild(row);
+      });
+      if (!(d.accounts || []).length) list.innerHTML = '<div class="empty">no accounts yet</div>';
+    }).catch(() => {
+      document.getElementById("list").innerHTML = '<div class="err">could not load accounts.json</div>';
+    });
+  }
+</script>
+</body>
+</html>
