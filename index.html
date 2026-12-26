@@ -14,6 +14,9 @@
   .logo span { color:var(--accent); }
   .sub { color:var(--dim); font-size:12px; margin-bottom:28px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:14px; }
+  .head { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+  .title { font-size:13px; text-transform:uppercase; letter-spacing:2px; }
+  .count { color:var(--accent); font-size:11px; border:1px solid var(--accent); border-radius:99px; padding:2px 10px; }
   .row { display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); word-break:break-all; }
   .row:last-child { border-bottom:none; }
   .email { font-size:14px; }
@@ -38,7 +41,7 @@
 <body>
 <div class="wrap">
   <div class="logo">ASTRA <span>MAIL</span></div>
-  <div class="sub">gmail account panel · accounts made on request</div>
+  <div class="sub">already-requested emails · every address here was made on request</div>
 
   <div id="gate" class="card">
     <div class="sub" style="margin-bottom:14px">enter passcode</div>
@@ -49,15 +52,20 @@
 
   <div id="panel" class="hidden">
     <div class="card">
-      <div class="hint">the vault · type each password once, it saves on this device and never asks again</div>
+      <div class="head">
+        <div class="title">requested emails</div>
+        <div class="count" id="count"></div>
+      </div>
+      <div class="hint">each address below was already requested and made. type its password once, it saves on this device and never asks again.</div>
       <div id="list"></div>
     </div>
 
     <div class="card">
-      <div class="hint">request a new email · this sends straight to Fo</div>
+      <div class="title">need another one?</div>
+      <div class="hint">sends straight to fo. once it's made it shows up in the list above.</div>
       <div id="reqbox">
         <input id="req" placeholder="optional: name or notes">
-        <button onclick="sendReq()">request one</button>
+        <button onclick="sendReq()">request</button>
       </div>
     </div>
 
@@ -98,7 +106,7 @@
     } catch (e) {
       b.textContent = "failed";
     }
-    setTimeout(() => { b.textContent = "request one"; b.disabled = false; }, 3000);
+    setTimeout(() => { b.textContent = "request"; b.disabled = false; }, 3000);
   }
   function load() {
     fetch("accounts.json?b=" + Date.now()).then(r => r.json()).then(d => {
@@ -106,20 +114,22 @@
       document.getElementById("defpass").textContent = d.default_password || "";
       const list = document.getElementById("list");
       list.innerHTML = "";
-      (d.accounts || []).forEach(a => {
+      const accounts = d.accounts || [];
+      document.getElementById("count").textContent = accounts.length;
+      accounts.forEach(a => {
         const row = document.createElement("div");
         row.className = "row";
         row.innerHTML = '<div style="flex:1"><div class="email"></div><div class="meta"></div><input class="pw" type="text" placeholder="type password once, saved here" autocomplete="off"></div><div class="status"></div>';
         row.querySelector(".email").textContent = a.email;
-        row.querySelector(".meta").textContent = a.name + " · made " + a.created;
+        row.querySelector(".meta").textContent = a.name + " · requested " + a.created;
         const key = "astra_pw_" + a.email;
         const pw = row.querySelector(".pw");
         pw.value = localStorage.getItem(key) || "";
         pw.addEventListener("input", () => localStorage.setItem(key, pw.value));
-        row.querySelector(".status").textContent = a.status || "live";
+        row.querySelector(".status").textContent = a.status || "ready";
         list.appendChild(row);
       });
-      if (!(d.accounts || []).length) list.innerHTML = '<div class="empty">no accounts yet</div>';
+      if (!accounts.length) list.innerHTML = '<div class="empty">no requested emails yet</div>';
     }).catch(() => {
       document.getElementById("list").innerHTML = '<div class="err">could not load accounts.json</div>';
     });
