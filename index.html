@@ -27,10 +27,11 @@
   #gate input { background:var(--bg); border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:10px 14px; font-family:inherit; font-size:14px; width:100%; max-width:280px; text-align:center; outline:none; }
   #gate input:focus { border-color:var(--accent); }
   #gate button { margin-top:12px; background:var(--accent); color:#fff; border:none; border-radius:8px; padding:10px 26px; font-family:inherit; font-size:13px; cursor:pointer; }
-  #reqbox, .pwbox { display:flex; gap:10px; }
-  #reqbox input, .pw { flex:1; background:var(--bg); border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:10px 14px; font-family:inherit; font-size:13px; outline:none; }
-  #reqbox input:focus, .pw:focus { border-color:var(--accent); }
+  #reqbox { display:flex; gap:10px; }
+  #reqbox input { flex:1; background:var(--bg); border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:10px 14px; font-family:inherit; font-size:13px; outline:none; }
+  #reqbox input:focus { border-color:var(--accent); }
   #reqbox button { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:10px 18px; font-family:inherit; font-size:13px; cursor:pointer; white-space:nowrap; }
+  #reqbox button:disabled { opacity:.5; cursor:default; }
   .hidden { display:none; }
 </style>
 </head>
@@ -53,7 +54,7 @@
     </div>
 
     <div class="card">
-      <div class="hint">request a new email · this opens a text to Fo with your note</div>
+      <div class="hint">request a new email · this sends straight to Fo</div>
       <div id="reqbox">
         <input id="req" placeholder="optional: name or notes">
         <button onclick="sendReq()">request one</button>
@@ -84,10 +85,20 @@
   }
   if (localStorage.getItem("astra_gate") === PASSCODE) unlock();
   document.getElementById("code").addEventListener("keydown", e => { if (e.key === "Enter") tryGate(); });
-  function sendReq() {
+  async function sendReq() {
     const note = document.getElementById("req").value.trim();
-    const body = "request a new astra email" + (note ? " — " + note : "");
-    window.location.href = "sms:+16289994708?&body=" + encodeURIComponent(body);
+    const b = document.querySelector("#reqbox button");
+    b.textContent = "sending…"; b.disabled = true;
+    try {
+      const r = await fetch("/api/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ note: note, passcode: PASSCODE }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok) b.textContent = "sent";
+      else b.textContent = "failed";
+      if (!r.ok || !d.ok) console.log(d);
+    } catch (e) {
+      b.textContent = "failed";
+    }
+    setTimeout(() => { b.textContent = "request one"; b.disabled = false; }, 3000);
   }
   function load() {
     fetch("accounts.json?b=" + Date.now()).then(r => r.json()).then(d => {
