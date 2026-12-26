@@ -19,7 +19,6 @@
   .email { font-size:14px; }
   .meta { color:var(--dim); font-size:11px; margin-top:3px; }
   .status { font-size:11px; color:#5fd39a; white-space:nowrap; }
-  .pass { color:var(--dim); font-size:11px; margin-top:3px; }
   .empty { color:var(--dim); font-size:13px; text-align:center; padding:24px 0; }
   .foot { color:var(--dim); font-size:11px; margin-top:18px; line-height:1.7; }
   .err { color:#ff7a7a; font-size:12px; text-align:center; }
@@ -28,9 +27,9 @@
   #gate input { background:var(--bg); border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:10px 14px; font-family:inherit; font-size:14px; width:100%; max-width:280px; text-align:center; outline:none; }
   #gate input:focus { border-color:var(--accent); }
   #gate button { margin-top:12px; background:var(--accent); color:#fff; border:none; border-radius:8px; padding:10px 26px; font-family:inherit; font-size:13px; cursor:pointer; }
-  #reqbox { display:flex; gap:10px; }
-  #reqbox input { flex:1; background:var(--bg); border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:10px 14px; font-family:inherit; font-size:13px; outline:none; }
-  #reqbox input:focus { border-color:var(--accent); }
+  #reqbox, .pwbox { display:flex; gap:10px; }
+  #reqbox input, .pw { flex:1; background:var(--bg); border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:10px 14px; font-family:inherit; font-size:13px; outline:none; }
+  #reqbox input:focus, .pw:focus { border-color:var(--accent); }
   #reqbox button { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:10px 18px; font-family:inherit; font-size:13px; cursor:pointer; white-space:nowrap; }
   .hidden { display:none; }
 </style>
@@ -48,7 +47,10 @@
   </div>
 
   <div id="panel" class="hidden">
-    <div class="card" id="list"></div>
+    <div class="card">
+      <div class="hint">the vault · type each password once, it saves on this device and never asks again</div>
+      <div id="list"></div>
+    </div>
 
     <div class="card">
       <div class="hint">request a new email · this opens a text to Fo with your note</div>
@@ -60,7 +62,7 @@
 
     <div class="foot">
       all email passwords: <span id="defpass"></span><br>
-      to request an account: use the box above, or text Fo<br>
+      vault entries stay on this device only, they are never sent anywhere<br>
       <span class="meta">updated <span id="updated"></span></span>
     </div>
   </div>
@@ -96,10 +98,13 @@
       (d.accounts || []).forEach(a => {
         const row = document.createElement("div");
         row.className = "row";
-        row.innerHTML = '<div><div class="email"></div><div class="meta"></div><div class="pass"></div></div><div class="status"></div>';
+        row.innerHTML = '<div style="flex:1"><div class="email"></div><div class="meta"></div><input class="pw" type="text" placeholder="type password once, saved here" autocomplete="off"></div><div class="status"></div>';
         row.querySelector(".email").textContent = a.email;
         row.querySelector(".meta").textContent = a.name + " · made " + a.created;
-        row.querySelector(".pass").textContent = "password: " + (a.password || (d.default_password || ""));
+        const key = "astra_pw_" + a.email;
+        const pw = row.querySelector(".pw");
+        pw.value = localStorage.getItem(key) || "";
+        pw.addEventListener("input", () => localStorage.setItem(key, pw.value));
         row.querySelector(".status").textContent = a.status || "live";
         list.appendChild(row);
       });
