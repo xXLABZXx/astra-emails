@@ -67,15 +67,20 @@
 </div>
 <script>
   const PASSCODE = "astra19"; // change in index.html line marked PASSCODE
+  function unlock() {
+    document.getElementById("gate").classList.add("hidden");
+    document.getElementById("panel").classList.remove("hidden");
+    load();
+  }
   function tryGate() {
     if (document.getElementById("code").value === PASSCODE) {
-      document.getElementById("gate").classList.add("hidden");
-      document.getElementById("panel").classList.remove("hidden");
-      load();
+      localStorage.setItem("astra_gate", PASSCODE);
+      unlock();
     } else {
       document.getElementById("gateErr").classList.remove("hidden");
     }
   }
+  if (localStorage.getItem("astra_gate") === PASSCODE) unlock();
   document.getElementById("code").addEventListener("keydown", e => { if (e.key === "Enter") tryGate(); });
   function sendReq() {
     const note = document.getElementById("req").value.trim();
